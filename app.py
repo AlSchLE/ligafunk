@@ -46,6 +46,9 @@ csp = {
 }
 
 app = Flask(__name__)
+# Load the edited template that lives under /opt/data
+if os.path.isdir('/opt/data/ligafunk/templates'):
+    app.template_folder = '/opt/data/ligafunk/templates'
 
 # Render terminates TLS at its proxy and forwards the original scheme via
 # X-Forwarded-Proto. Trust exactly one proxy hop so url_for(), secure cookies
@@ -291,7 +294,6 @@ def inject_csrf_token():
         "recap_styles": RECAP_STYLES,
         "recap_themes": RECAP_THEMES,
         "current_team": _get_current_team(),
-        "version": VERSION,
     }
 
 
