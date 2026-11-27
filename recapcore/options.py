@@ -43,6 +43,11 @@ THEME_META: dict[str, dict[str, str]] = {
         "emoji": "🎃",
         "description": "Grusel-Modus mit Geisterstunde, Horror-Lines und Süßem oder Saurem.",
     },
+    "thanksgiving": {
+        "name": "Thanksgiving",
+        "emoji": "🦃",
+        "description": "Festmahl, Gratitude und Black Friday — Truthahn statt Bench-Roast.",
+    },
     "tight_end": {
         "name": "Tight End Week",
         "emoji": "🧱",

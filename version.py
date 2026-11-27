@@ -1,9 +1,17 @@
 """Ligafunk version and release notes."""
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 # Changelog — latest first. Maintained in the repo for the /info page.
 CHANGELOG = [
+    {
+        "version": "1.2.0",
+        "date": "2026-11-27",
+        "changes": [
+            "Added a selectable Thanksgiving recap theme with turkey-day openers, closers, section headings and flavor lines.",
+            "The Thanksgiving theme works with both recap voices (NFL Reporter and Football Bromance).",
+        ],
+    },
     {
         "version": "1.1.0",
         "date": "2026-11-18",

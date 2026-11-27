@@ -31,6 +31,7 @@ Im Team-Dashboard lassen sich **Stil** und **Theme** frei kombinieren:
 | `none` | Normaler Recap ohne saisonale Einfärbung |
 | `christmas` | Bescherung, Wunschzettel, Christkind |
 | `halloween` | Geisterstunde, Horror-Lines, Süßes oder Saures |
+| `thanksgiving` | Festmahl, Gratitude, Truthahn und Black Friday |
 | `tight_end` | Tight-End-Spotlight, Streamer, TE-Notdienst |
 
 Ein Theme überschreibt Opener, Closer und Abschnittsüberschriften und streut

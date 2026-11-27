@@ -73,6 +73,38 @@ THEME_DECKS: dict[str, dict] = {
             "Monster-Margin: {margin:.1f}. {loser} sollte unter dem Bett nachschauen.",
         ],
     },
+    "thanksgiving": {
+        "openers": [
+            "Week {week} im Truthahn-Modus: Alle sind satt, nur die Tabelle hat noch Hunger.",
+            "Happy Thanksgiving, Week {week}. Erst der Truthahn, dann der Box Score.",
+            "Familie, Streit, Football: Week {week} ist das komplette Festtagsprogramm.",
+            "Gratitude-Runde: Danke für {week} Wochen Fantasy und die dazugehörigen Kopfschmerzen.",
+            "Week {week} wie ein Festessen: viel auf dem Teller, wenig Substanz bei manchen Kadern.",
+            "Turkey, Stuffing, Bench Points: Week {week} kommt mit Beilagen.",
+        ],
+        "closers": [
+            "Guten Appetit. Die Reste gibt's nächste Woche.",
+            "Bis zum nächsten Festmahl. Und ja, die Tabelle wird nicht verdaut.",
+            "Frohes Festessen. Möge dein Kader nicht wie Truthahn schmecken.",
+            "Tisch abräumen, Lineup checken. Bis nächste Woche.",
+            "Thanksgiving vorbei. Black Friday gilt jetzt für Waiver.",
+        ],
+        "headings": {
+            "matchups": "### Das Festmahl",
+            "transactions": "### Black-Friday-Deals",
+            "standings": "### Tischordnung",
+        },
+        "flavor": [
+            "Das war ein Festessen: {margin:.1f} Punkte Differenz.",
+            "{winner} hat den Truthahn geschnappt, {loser} sitzt am Kindertisch.",
+            "Reste für {loser}. {winner} hat sich satt gegessen.",
+            "Diese Beilage ist ein Highlight: {name} mit {pts:.1f}.",
+            "Gratitude-Liste, Platz eins: {winner} mit {wp:.1f}.",
+            "{loser} hat sich am Stuffing verschluckt. {winner} greift beherzt zu.",
+            "Week {week}, Tisch {margin:.1f}: {winner} hat mehr auf dem Teller.",
+            "Black-Friday-Ware für {loser}, Festtags-Menü für {winner}.",
+        ],
+    },
     "tight_end": {
         "openers": [
             "Week {week}: Tight End Week. Die Position, die deine Saison entweder rettet oder memet.",
