@@ -2,7 +2,7 @@
 
 A recap is assembled from:
 - a *style* (voice + language): nfl_reporter (English) or bromance (German)
-- a *theme* overlay: none, christmas, halloween, tight_end (German flavour)
+- a *theme* overlay: none, christmas, halloween, thanksgiving, tight_end (German flavour)
 
 Each generation uses a fresh RNG, so two recaps for the same week read
 differently. Pass ``seed`` for deterministic output (tests, previews).
@@ -45,7 +45,10 @@ _REQUIRED_DECKS = (
     "blowout",
     "close",
     "solid",
+    "shootout",
+    "grind",
     "star",
+    "star_steady",
     "quiet",
     "blunder_intros",
     "blunder_bullets",
@@ -66,7 +69,10 @@ _STYLE_PACKS: dict[str, dict[str, Any]] = {
         "blowout": en.BLOWOUT,
         "close": en.CLOSE,
         "solid": en.SOLID,
+        "shootout": en.SHOOTOUT,
+        "grind": en.GRIND,
         "star": en.STAR_LINES,
+        "star_steady": en.STAR_STEADY,
         "quiet": en.QUIET_STAR,
         "blunder_intros": en.BLUNDER_INTROS,
         "blunder_bullets": en.BLUNDER_BULLETS,
@@ -76,8 +82,8 @@ _STYLE_PACKS: dict[str, dict[str, Any]] = {
         "trade_loss": en.TRADE_LOSS,
         "no_moves": en.NO_MOVES,
         "closers": en.CLOSERS,
-        "bye": ["{name} has a bye ({pts:.2f}). No opponent, still no banner."],
-        "no_matchups": ["No matchup data for this week yet."],
+        "bye": en.BYES,
+        "no_matchups": en.NO_MATCHUPS,
         "headings": {
             "matchups": "### Matchups",
             "transactions": "### Waiver wire & trade desk (impact this week)",
@@ -90,7 +96,10 @@ _STYLE_PACKS: dict[str, dict[str, Any]] = {
         "blowout": de.BROMANCE_BLOWOUT,
         "close": de.BROMANCE_CLOSE,
         "solid": de.BROMANCE_SOLID,
+        "shootout": de.BROMANCE_SHOOTOUT,
+        "grind": de.BROMANCE_GRIND,
         "star": de.BROMANCE_STAR,
+        "star_steady": de.BROMANCE_STAR_STEADY,
         "quiet": de.BROMANCE_QUIET,
         "blunder_intros": de.BROMANCE_BLUNDER_INTROS,
         "blunder_bullets": de.BROMANCE_BLUNDER_BULLETS,
@@ -133,7 +142,10 @@ class Voice:
         self.blowout = Deck(pack["blowout"], self.rng)
         self.close = Deck(pack["close"], self.rng)
         self.solid = Deck(pack["solid"], self.rng)
+        self.shootout = Deck(pack["shootout"], self.rng)
+        self.grind = Deck(pack["grind"], self.rng)
         self.star = Deck(pack["star"], self.rng)
+        self.star_steady = Deck(pack["star_steady"], self.rng)
         self.quiet = Deck(pack["quiet"], self.rng)
         self.bl_intro = Deck(pack["blunder_intros"], self.rng)
         self.bl_bullet = Deck(pack["blunder_bullets"], self.rng)
@@ -252,16 +264,23 @@ def _matchup_story(
     }
     lines.append(voice.lead.draw(**ctx))
     lines.append(f"{an} {ap:.2f}  —  {bp:.2f} {bn}")
+    total = ap + bp
     if margin >= 25:
         lines.append(voice.blowout.draw(**ctx))
     elif margin <= 8:
         lines.append(voice.close.draw(**ctx))
+    elif total >= 265:
+        lines.append(voice.shootout.draw(**ctx))
+    elif total < 190:
+        lines.append(voice.grind.draw(**ctx))
     else:
         lines.append(voice.solid.draw(**ctx))
 
     top = _top_starter([a, b], players)
-    if top and top[1] >= 22:
+    if top and top[1] >= 30:
         lines.append(voice.star.draw(name=top[0], pts=top[1]))
+    elif top and top[1] >= 22:
+        lines.append(voice.star_steady.draw(name=top[0], pts=top[1]))
     elif voice.rng.random() < 0.45:
         lines.append(voice.quiet.draw())
 
@@ -342,7 +361,7 @@ def league_recap(
     regrets = transaction_regrets(block, players)
     parts.append(voice.headings["transactions"])
     if not regrets:
-        parts.append(voice.no_moves.draw())
+        parts.append(voice.no_moves.draw(week=week))
     else:
         for r in regrets:
             if r["kind"] == "drop":

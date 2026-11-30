@@ -37,6 +37,10 @@ Im Team-Dashboard lassen sich **Stil** und **Theme** frei kombinieren:
 Ein Theme überschreibt Opener, Closer und Abschnittsüberschriften und streut
 eine thematische Zeile in die meisten Matchups. Jede Generierung nutzt ein
 frisches Zufalls-Deck: derselbe Spieltag liest sich beim nächsten Mal anders.
+Zusätzlich wählt der Erzähler die Bausteine nach Spielcharakter (Blowout,
+Knappes Spiel, Shootout, zäher Grind) und nach Klasse des Topscorers; innerhalb
+eines Recaps wird keine Formulierung doppelt verwendet, auch nicht beim
+Umschlagen eines Decks.
 Stil und Theme werden pro Recap gespeichert und auf der Recap-, Liga- und
 History-Seite als Badge angezeigt.
 

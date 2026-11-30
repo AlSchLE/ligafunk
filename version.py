@@ -1,9 +1,18 @@
 """Ligafunk version and release notes."""
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 # Changelog — latest first. Maintained in the repo for the /info page.
 CHANGELOG = [
+    {
+        "version": "1.3.0",
+        "date": "2026-11-30",
+        "changes": [
+            "Expanded the weekly recap phrase decks in English and German to 228 and 233 building blocks.",
+            "Added context-aware recap decks for shootouts, low-scoring grinds and steady top scorers.",
+            "Recap decks no longer repeat a phrase back-to-back when a deck wraps around.",
+        ],
+    },
     {
         "version": "1.2.0",
         "date": "2026-11-27",
