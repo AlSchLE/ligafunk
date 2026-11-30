@@ -1,9 +1,17 @@
 """Ligafunk version and release notes."""
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 # Changelog — latest first. Maintained in the repo for the /info page.
 CHANGELOG = [
+    {
+        "version": "1.3.1",
+        "date": "2026-11-30",
+        "changes": [
+            "Template overrides under /opt/data now fall back to the bundled templates, so all pages and tests render when the override folder contains only a subset.",
+            "Verified the app and test suite on Python 3.15.",
+        ],
+    },
     {
         "version": "1.3.0",
         "date": "2026-11-30",

@@ -22,6 +22,7 @@ from flask import (Flask, render_template, request, redirect,
                    url_for, flash, abort, jsonify, send_file,
                    make_response, session as flask_session, g)
 from flask_talisman import Talisman
+from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug.security import check_password_hash
 from werkzeug.utils import safe_join
 import logging
@@ -46,9 +47,15 @@ csp = {
 }
 
 app = Flask(__name__)
-# Load the edited template that lives under /opt/data
-if os.path.isdir('/opt/data/ligafunk/templates'):
-    app.template_folder = '/opt/data/ligafunk/templates'
+# Edited templates can live under /opt/data. Use them first, but keep the
+# bundled templates as a fallback so local pages and tests keep working when
+# the override folder only contains a subset (for example recap.html).
+_override_templates = '/opt/data/ligafunk/templates'
+if os.path.isdir(_override_templates):
+    app.jinja_loader = ChoiceLoader([
+        FileSystemLoader(_override_templates),
+        app.jinja_loader,
+    ])
 
 # Render terminates TLS at its proxy and forwards the original scheme via
 # X-Forwarded-Proto. Trust exactly one proxy hop so url_for(), secure cookies
