@@ -4,7 +4,7 @@
 {% set style_meta = recap_styles.get(recap.style or 'nfl_reporter') %}
 {% set theme_meta = recap_themes.get(recap.theme or 'none') %}
 <header class="article-head">
-  <a class="back-link" href="{% if viewer_team and viewer_team.league_id == league.id %}{{ url_for('league_dashboard', league_code=league.league_code) }}{% else %}{{ url_for('league_public', league_code=league.league_code) }}{% endif %}">← Back to {{ league.name }}</a>
+  <a class="back-link" href="{% if viewer_team and viewer_team.league_id == league.id %}{{ url_for('team_dashboard', league_code=league.league_code) }}{% else %}{{ url_for('league_public', league_code=league.league_code) }}{% endif %}">← Back to {{ league.name }}</a>
   <span class="eyebrow">Week {{ recap.week }} · {{ league.name }}</span>
   <h1>Week {{ recap.week }} Recap</h1>
   <p class="article-subtitle">The story, the swings and the bragging rights.</p>
@@ -49,6 +49,6 @@
 </section>
 
 <div class="share-section">
-  <a href="{% if viewer_team and viewer_team.league_id == league.id %}{{ url_for('league_dashboard', league_code=league.league_code) }}{% else %}{{ url_for('league_public', league_code=league.league_code) }}{% endif %}" class="btn btn-ghost">← Back to league</a>
+  <a href="{% if viewer_team and viewer_team.league_id == league.id %}{{ url_for('team_dashboard', league_code=league.league_code) }}{% else %}{{ url_for('league_public', league_code=league.league_code) }}{% endif %}" class="btn btn-ghost">← Back to league</a>
 </div>
 {% endblock %}

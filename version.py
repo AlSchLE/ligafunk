@@ -1,9 +1,18 @@
 """Ligafunk version and release notes."""
 
-__version__ = "1.3.1"
+__version__ = "1.3.2"
 
 # Changelog — latest first. Maintained in the repo for the /info page.
 CHANGELOG = [
+    {
+        "version": "1.3.2",
+        "date": "2026-12-02",
+        "changes": [
+            "Fixed a 500 error when logged-in users opened a recap page (wrong dashboard endpoint in the template).",
+            "Fixed the homepage 'Log in to your team' button by adding the missing #team-login anchor target.",
+            "Added regression tests for recap pages, homepage anchors and template endpoints.",
+        ],
+    },
     {
         "version": "1.3.1",
         "date": "2026-11-30",
