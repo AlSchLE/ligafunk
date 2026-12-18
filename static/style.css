@@ -1476,7 +1476,7 @@ html[data-theme="light"] .theme-icon-sun {
 
 .recap-form-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   align-items: end;
 }
@@ -1740,6 +1740,12 @@ html[data-theme="light"] .theme-icon-sun {
   border-color: rgba(255, 154, 98, 0.25);
   background: rgba(255, 154, 98, 0.11);
   color: #ffd0b8;
+}
+
+.badge.recap-type-badge {
+  border-color: rgba(255, 204, 77, 0.3);
+  background: rgba(255, 204, 77, 0.12);
+  color: #ffe29a;
 }
 
 .recap-meta {
@@ -3072,6 +3078,12 @@ html[data-theme="light"] .badge.theme-badge {
   border-color: rgba(184, 83, 28, 0.25);
   background: rgba(184, 83, 28, 0.1);
   color: #8a3a12;
+}
+
+html[data-theme="light"] .badge.recap-type-badge {
+  border-color: rgba(158, 112, 0, 0.3);
+  background: rgba(158, 112, 0, 0.1);
+  color: #6f4d00;
 }
 
 html[data-theme="light"] .recap-row {

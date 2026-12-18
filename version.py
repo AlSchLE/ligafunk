@@ -1,9 +1,20 @@
 """Ligafunk version and release notes."""
 
-__version__ = "1.3.2"
+__version__ = "1.4.0"
 
 # Changelog — latest first. Maintained in the repo for the /info page.
 CHANGELOG = [
+    {
+        "version": "1.4.0",
+        "date": "2026-12-18",
+        "changes": [
+            "Added a distinct playoff recap type (weekly or playoff) with selectable type in the dashboard generator and manual recap form.",
+            "Playoff recaps add Monte-Carlo playoff odds, seeds, status labels, race tension, must-watch games and pivotal decisions to the usual weekly recap.",
+            "Missing remaining schedules fall back to deterministic projected pairings and are labelled as projected.",
+            "Recap type is stored per recap, migrated automatically for existing databases, included in backups/imports and shown as badge/title in recap, league, history, dashboard, share and RSS views.",
+            "Added English and German playoff narration decks for both voices, compatible with all seasonal themes.",
+        ],
+    },
     {
         "version": "1.3.2",
         "date": "2026-12-02",

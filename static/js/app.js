@@ -171,6 +171,7 @@
 
   function initRecapHints() {
     const form = document.getElementById("recap-generator-form");
+    const typeSelect = document.getElementById("recap-type");
     const styleSelect = document.getElementById("recap-style");
     const themeSelect = document.getElementById("recap-theme");
     const hint = document.getElementById("recap-hint");
@@ -178,8 +179,14 @@
       return;
     }
 
+    let types = {};
     let styles = {};
     let themes = {};
+    try {
+      types = JSON.parse(form.getAttribute("data-recap-types") || "{}");
+    } catch (err) {
+      types = {};
+    }
     try {
       styles = JSON.parse(form.getAttribute("data-recap-styles") || "{}");
     } catch (err) {
@@ -192,10 +199,12 @@
     }
 
     const refreshHint = () => {
+      const type = types[typeSelect ? typeSelect.value : ""] || {};
       const style = styles[styleSelect.value] || {};
       const theme = themes[themeSelect.value] || {};
-      hint.textContent = (style.description || "") +
-        (theme.description ? " · " + theme.description : "");
+      hint.textContent = [type.description, style.description, theme.description]
+        .filter(Boolean)
+        .join(" · ");
     };
 
     // Seasonal suggestion, only for themes that exist.
@@ -208,6 +217,9 @@
 
     styleSelect.addEventListener("change", refreshHint);
     themeSelect.addEventListener("change", refreshHint);
+    if (typeSelect) {
+      typeSelect.addEventListener("change", refreshHint);
+    }
     refreshHint();
   }
 

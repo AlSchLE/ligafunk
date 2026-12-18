@@ -101,9 +101,10 @@ def init_db():
         )
     """)
 
-    # Recap style / theme (added after the first release, so migrate in place).
+    # Recap style / theme / type (added after the first release, so migrate in place).
     _ensure_column(cursor, "recaps", "style", "TEXT DEFAULT 'nfl_reporter'")
     _ensure_column(cursor, "recaps", "theme", "TEXT DEFAULT 'none'")
+    _ensure_column(cursor, "recaps", "recap_type", "TEXT DEFAULT 'weekly'")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS sessions (

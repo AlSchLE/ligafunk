@@ -20,15 +20,18 @@ _local_path = str(Path(__file__).resolve().parent)
 if _local_path not in sys.path:
     sys.path.insert(0, _local_path)
 
+from recapcore.analyze import pair_matchups
 from recapcore.client import SleeperClient
 from recapcore.clock import detect_window
 from recapcore.config import LEAGUES, PLAYERS_INJURY_MAX_AGE_S
 from recapcore.narrate import league_recap
 from recapcore.options import (
+    DEFAULT_RECAP_TYPE,
     DEFAULT_STYLE,
     DEFAULT_THEME,
     STYLE_META,
     THEME_META,
+    normalize_recap_type,
     normalize_style,
     normalize_theme,
 )
@@ -179,15 +182,71 @@ def _upcoming_week(snapshot: dict[str, Any], week: int | None) -> int:
     return max(1, min(22, value))
 
 
+def _team_name_map(users: list[Any], rosters: list[Any]) -> dict[str, str]:
+    by_user = {
+        str(u.get("user_id")): u
+        for u in users
+        if isinstance(u, dict) and u.get("user_id") is not None
+    }
+    names: dict[str, str] = {}
+    for roster in rosters:
+        if not isinstance(roster, dict):
+            continue
+        rid = roster.get("roster_id")
+        if rid is None:
+            continue
+        owner = by_user.get(str(roster.get("owner_id")), {})
+        meta = owner.get("metadata") if isinstance(owner.get("metadata"), dict) else {}
+        names[str(rid)] = str(
+            meta.get("team_name") or owner.get("display_name") or f"Team {rid}"
+        )[:80]
+    return names
+
+
+def _remaining_playoff_schedule(
+    client: SleeperClient,
+    league_id: str,
+    league: dict[str, Any],
+    recap_week: int,
+) -> list[tuple[int, str, str]]:
+    """Fetch remaining regular-season matchups from Sleeper when available."""
+    raw_start = league.get("playoff_week_start")
+    if raw_start in (None, ""):
+        raw_start = (league.get("settings") or {}).get("playoff_week_start")
+    try:
+        playoff_start = int(raw_start or 15)
+    except (TypeError, ValueError):
+        playoff_start = 15
+    schedule: list[tuple[int, str, str]] = []
+    for week in range(int(recap_week) + 1, playoff_start):
+        try:
+            rows = client.matchups(league_id, week)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Remaining schedule unavailable for week %s: %s", week, exc)
+            continue
+        if not isinstance(rows, list):
+            continue
+        for a, b in pair_matchups([r for r in rows if isinstance(r, dict)]):
+            if b is None:
+                continue
+            rid_a, rid_b = a.get("roster_id"), b.get("roster_id")
+            if rid_a is None or rid_b is None:
+                continue
+            schedule.append((week, str(rid_a), str(rid_b)))
+    return schedule
+
+
 def generate_recap(
     league_id: str,
     week: int | None = None,
     style: str = DEFAULT_STYLE,
     theme: str = DEFAULT_THEME,
+    recap_type: str = DEFAULT_RECAP_TYPE,
 ) -> str:
-    """Generate a weekly recap for a league in the selected voice and theme."""
+    """Generate a weekly or playoff recap in the selected voice and theme."""
     style = normalize_style(style)
     theme = normalize_theme(theme)
+    recap_type = normalize_recap_type(recap_type)
     snapshot = load_snapshot()
     if snapshot is None:
         snapshot = cmd_fetch(week=week)
@@ -214,19 +273,34 @@ def generate_recap(
                 "league": league_data,
                 "users": users,
                 "rosters": rosters,
-                "team_names": {},
+                "team_names": _team_name_map(users, rosters),
                 "week": week or 1,
                 "matchups": client.matchups(league_id, week or 1),
                 "transactions": client.transactions(league_id, week or 1),
             }
 
-    recap_week = week or (block.get("week") or 1)
+    recap_week = int(week or (block.get("week") or 1))
+    playoff_schedule = None
+    if recap_type == "playoff":
+        try:
+            with SleeperClient() as client:
+                playoff_schedule = _remaining_playoff_schedule(
+                    client,
+                    league_id,
+                    block.get("league") or {},
+                    recap_week,
+                )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Playoff schedule lookup failed; simulating projected games: %s", exc)
+            playoff_schedule = []
     return league_recap(
         block,
         players,
-        week=int(recap_week),
+        week=recap_week,
         style=style,
         theme=theme,
+        recap_type=recap_type,
+        playoff_schedule=playoff_schedule,
     )
 
 

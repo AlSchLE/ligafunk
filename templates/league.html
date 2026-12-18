@@ -78,15 +78,18 @@
       {% for r in recaps[:10] %}
         {% set s = recap_styles.get(r.style or 'nfl_reporter') %}
         {% set t = recap_themes.get(r.theme or 'none') %}
+        {% set rt = recap_types.get(r.recap_type or 'weekly') %}
+        {% set is_playoff = (r.recap_type or 'weekly') == 'playoff' %}
         <a class="recap-card" href="{{ url_for('league_recap', league_code=league.league_code, recap_id=r.id) }}">
           <div class="recap-card-top">
             <span class="week-badge">Week {{ r.week }}</span>
             <span class="recap-date">{{ r.created_at }}</span>
           </div>
-          <h3>Week {{ r.week }} Recap</h3>
-          <p>Open the full recap for the story, the standout performances and the bragging rights.</p>
+          <h3>{% if is_playoff %}Week {{ r.week }} Playoff Recap{% else %}Week {{ r.week }} Recap{% endif %}</h3>
+          <p>{% if is_playoff %}Open the playoff recap for odds, status and the decisions that decided the week.{% else %}Open the full recap for the story, the standout performances and the bragging rights.{% endif %}</p>
           <div class="recap-card-foot">
             <div class="badge-row">
+              {% if rt %}<span class="badge recap-type-badge">{{ rt.emoji }} {{ rt.name }}</span>{% endif %}
               {% if s %}<span class="badge style-badge">{{ s.emoji }} {{ s.name }}</span>{% endif %}
               {% if t and r.theme and r.theme != 'none' %}<span class="badge theme-badge">{{ t.emoji }} {{ t.name }}</span>{% endif %}
             </div>

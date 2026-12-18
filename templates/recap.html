@@ -1,15 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Week {{ recap.week }} Recap — {{ league.name }}{% endblock %}
+{% set recap_type_meta = recap_types.get(recap.recap_type or 'weekly') %}
+{% set is_playoff_recap = (recap.recap_type or 'weekly') == 'playoff' %}
+{% block title %}{% if is_playoff_recap %}Week {{ recap.week }} Playoff Recap{% else %}Week {{ recap.week }} Recap{% endif %} — {{ league.name }}{% endblock %}
 {% block content %}
 {% set style_meta = recap_styles.get(recap.style or 'nfl_reporter') %}
 {% set theme_meta = recap_themes.get(recap.theme or 'none') %}
 <header class="article-head">
   <a class="back-link" href="{% if viewer_team and viewer_team.league_id == league.id %}{{ url_for('team_dashboard', league_code=league.league_code) }}{% else %}{{ url_for('league_public', league_code=league.league_code) }}{% endif %}">← Back to {{ league.name }}</a>
   <span class="eyebrow">Week {{ recap.week }} · {{ league.name }}</span>
-  <h1>Week {{ recap.week }} Recap</h1>
-  <p class="article-subtitle">The story, the swings and the bragging rights.</p>
+  <h1>{% if is_playoff_recap %}Week {{ recap.week }} Playoff Recap{% else %}Week {{ recap.week }} Recap{% endif %}</h1>
+  <p class="article-subtitle">{% if is_playoff_recap %}The race, the odds and the decisions that swing the season.{% else %}The story, the swings and the bragging rights.{% endif %}</p>
   <div class="article-meta">
     <span class="week-badge">Week {{ recap.week }}</span>
+    {% if recap_type_meta %}
+      <span class="badge recap-type-badge">{{ recap_type_meta.emoji }} {{ recap_type_meta.name }}</span>
+    {% endif %}
     {% if style_meta %}
       <span class="badge style-badge">{{ style_meta.emoji }} {{ style_meta.name }}</span>
     {% endif %}

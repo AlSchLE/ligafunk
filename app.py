@@ -86,8 +86,10 @@ from database import (get_db, init_db, hash_password, verify_password,
                       login_attempts, record_login_failure,
                       clear_login_failures)
 from recapcore.options import (
+    RECAP_TYPE_META as RECAP_TYPES,
     STYLE_META as RECAP_STYLES,
     THEME_META as RECAP_THEMES,
+    normalize_recap_type,
     normalize_style,
     normalize_theme,
 )
@@ -300,6 +302,7 @@ def inject_csrf_token():
         "csrf_token": _csrf_token(),
         "recap_styles": RECAP_STYLES,
         "recap_themes": RECAP_THEMES,
+        "recap_types": RECAP_TYPES,
         "current_team": _get_current_team(),
     }
 
@@ -682,7 +685,7 @@ _BACKUP_SCHEMA = {
     "teams": ("id", "league_id", "name", "owner_name", "sleeper_roster_id",
               "username", "password_hash", "created_at"),
     "recaps": ("id", "league_id", "week", "content", "created_by",
-               "created_at", "style", "theme"),
+               "created_at", "style", "theme", "recap_type"),
     "webhooks": ("id", "league_id", "webhook_type", "webhook_url", "created_at"),
 }
 _LEGACY_HASH_RE = re.compile(r"^[0-9a-f]{16,128}\$[0-9a-f]{64}$")
@@ -752,6 +755,13 @@ def import_backup():
                     if (not isinstance(row.get("content"), str)
                             or len(row["content"]) > MAX_RECAP_LENGTH):
                         raise ValueError("a recap has invalid content")
+                    raw_type = row.get("recap_type")
+                    recap_type = (
+                        "weekly" if raw_type in (None, "") else str(raw_type)
+                    )
+                    if recap_type not in RECAP_TYPES:
+                        raise ValueError("a recap type is invalid")
+                    row = {**row, "recap_type": recap_type}
                 elif table == "webhooks":
                     if row.get("webhook_type") not in WEBHOOK_HOSTS:
                         raise ValueError("a webhook type is invalid")
@@ -1200,7 +1210,7 @@ def league_public(league_code):
             (league["id"],),
         ).fetchall()
         recaps = conn.execute("""
-            SELECT r.id, r.week, r.style, r.theme, r.created_at,
+            SELECT r.id, r.week, r.style, r.theme, r.recap_type, r.created_at,
                    t.name as team_name
             FROM recaps r
             LEFT JOIN teams t ON r.created_by = t.id
@@ -1254,7 +1264,7 @@ def league_history(league_code):
         # History only needs metadata; loading every recap body would let a
         # single large league exhaust worker memory.
         recaps = conn.execute("""
-            SELECT r.id, r.week, r.style, r.theme, r.created_at,
+            SELECT r.id, r.week, r.style, r.theme, r.recap_type, r.created_at,
                    t.name as team_name
             FROM recaps r
             LEFT JOIN teams t ON r.created_by = t.id
@@ -1378,7 +1388,7 @@ def team_dashboard(league_code):
         league = conn.execute("SELECT * FROM leagues WHERE league_code = ?", (league_code,)).fetchone()
         _require_team_in_league(team, league)
         my_recaps = conn.execute(
-            "SELECT id, week, created_at FROM recaps "
+            "SELECT id, week, style, theme, recap_type, created_at FROM recaps "
             "WHERE league_id = ? AND created_by = ? "
             "ORDER BY created_at DESC LIMIT 10",
             (league["id"], team["id"])
@@ -1561,6 +1571,7 @@ def recap_new(league_code):
         content = request.form.get("content", "").strip()
         style = normalize_style(request.form.get("style"))
         theme = normalize_theme(request.form.get("theme"))
+        recap_type = normalize_recap_type(request.form.get("recap_type"))
         if not content:
             flash("Recap content is required.")
             return redirect(url_for("recap_new", league_code=league_code))
@@ -1569,9 +1580,9 @@ def recap_new(league_code):
             return redirect(url_for("recap_new", league_code=league_code))
 
         conn.execute(
-            "INSERT INTO recaps (league_id, week, content, created_by, style, theme) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (league["id"], week, content, team["id"], style, theme)
+            "INSERT INTO recaps (league_id, week, content, created_by, style, theme, recap_type) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (league["id"], week, content, team["id"], style, theme, recap_type)
         )
         conn.commit()
     finally:
@@ -1605,6 +1616,7 @@ def recap_generate(league_code):
         return redirect(url_for("team_dashboard", league_code=league_code))
     style = normalize_style(request.form.get("style"))
     theme = normalize_theme(request.form.get("theme"))
+    recap_type = normalize_recap_type(request.form.get("recap_type"))
 
     try:
         from sleeper_recap import generate_recap
@@ -1613,6 +1625,7 @@ def recap_generate(league_code):
             week=week,
             style=style,
             theme=theme,
+            recap_type=recap_type,
         )
     except Exception:
         log.exception("Recap generation failed")
@@ -1625,9 +1638,9 @@ def recap_generate(league_code):
     conn = get_db()
     try:
         conn.execute(
-            "INSERT INTO recaps (league_id, week, content, created_by, style, theme) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (league["id"], week, content, team["id"], style, theme)
+            "INSERT INTO recaps (league_id, week, content, created_by, style, theme, recap_type) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (league["id"], week, content, team["id"], style, theme, recap_type)
         )
         conn.commit()
     finally:
@@ -1872,7 +1885,8 @@ def share_recap(league_code, recap_id):
 
     recap_url = url_for("league_recap", league_code=league_code,
                         recap_id=recap_id, _external=True)
-    recap_text = f"{league['name']} — Week {recap['week']} Recap\n{recap_url}"
+    kind = "Playoff Recap" if normalize_recap_type(recap["recap_type"]) == "playoff" else "Recap"
+    recap_text = f"{league['name']} — Week {recap['week']} {kind}\n{recap_url}"
 
     # WhatsApp link (official wa.me)
     wa_text = requests.utils.quote(recap_text)
@@ -1983,7 +1997,7 @@ def league_rss(league_code):
             abort(404)
         recaps = conn.execute(
             "SELECT id, week, substr(content, 1, 500) AS content, "
-            "created_at, style, theme FROM recaps "
+            "created_at, style, theme, recap_type FROM recaps "
             "WHERE league_id = ? ORDER BY created_at DESC LIMIT 50",
             (league["id"],)
         ).fetchall()
@@ -1998,7 +2012,10 @@ def league_rss(league_code):
                             recap_id=recap["id"], _external=True)
         style_key = recap["style"] or "nfl_reporter"
         theme_key = recap["theme"] or "none"
-        title = f"Week {recap['week']} Recap"
+        if normalize_recap_type(recap["recap_type"]) == "playoff":
+            title = f"Week {recap['week']} Playoff Recap"
+        else:
+            title = f"Week {recap['week']} Recap"
         if style_key in RECAP_STYLES:
             title += f" · {RECAP_STYLES[style_key]['name']}"
         if theme_key != "none" and theme_key in RECAP_THEMES:

@@ -30,7 +30,9 @@ from recapcore.options import (
     THEME_META,
     normalize_style,
     normalize_theme,
+    normalize_recap_type,
 )
+from recapcore.playoff import PLAYOFF_DECKS, playoff_analysis
 from recapcore.store import player_label
 from recapcore.themes import THEME_DECKS
 
@@ -158,7 +160,29 @@ class Voice:
         self.no_matchups = Deck(pack["no_matchups"], self.rng)
         self.flavor = Deck(theme_deck.get("flavor") or [], self.rng)
 
+        playoff_deck = PLAYOFF_DECKS[self.style_id]
+        self.po_openers = Deck(playoff_deck["openers"], self.rng)
+        self.po_closers = Deck(playoff_deck["closers"], self.rng)
+        self.po_tension = Deck(playoff_deck["tension"], self.rng)
+        self.po_must_win = Deck(playoff_deck["must_win"], self.rng)
+        self.po_no_games = Deck(playoff_deck["no_games"], self.rng)
+        self.po_schedule_note = Deck(playoff_deck["schedule_note"], self.rng)
+        self.po_decisions = Deck(playoff_deck["decisions"], self.rng)
+        self.po_close_game = Deck(playoff_deck["close_game"], self.rng)
+        self.po_flip_bench = Deck(playoff_deck["flip_bench"], self.rng)
+        self.po_flip_drop = Deck(playoff_deck["flip_drop"], self.rng)
+        self.po_flip_trade = Deck(playoff_deck["flip_trade"], self.rng)
+        self.po_no_flip = Deck(playoff_deck["no_flip"], self.rng)
+        self.po_no_decisions = Deck(playoff_deck["no_decisions"], self.rng)
+        self.po_outlook = Deck(playoff_deck["outlook"], self.rng)
+        self.po_status = {
+            key: Deck(lines, self.rng)
+            for key, lines in playoff_deck["status"].items()
+        }
+        self.po_status_labels = dict(playoff_deck["status_labels"])
+
         self.headings = dict(pack["headings"])
+        self.headings.update(playoff_deck.get("headings") or {})
         self.headings.update(theme_deck.get("headings") or {})
 
     @property
@@ -319,6 +343,199 @@ def _matchup_story(
     return "\n".join(lines)
 
 
+def _odds_text(prob: float) -> str:
+    return f"{prob * 100:.1f}"
+
+
+def _team_status_ctx(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "team": row["name"],
+        "seed": row["rank"],
+        "record": _fmt_record(row),
+        "odds": _odds_text(row["playoff_prob"]),
+        "games_left": row["games_left"],
+        "pf": f"{row['pf']:.1f}",
+    }
+
+
+def _playoff_sections(
+    voice: Voice,
+    block: dict[str, Any],
+    players: dict[str, dict[str, str]],
+    *,
+    week: int,
+    playoff_schedule: list[Any] | None = None,
+) -> list[str]:
+    analysis = playoff_analysis(
+        block, players, week=week, remaining_schedule=playoff_schedule
+    )
+    rows = analysis["rows"]
+    parts: list[str] = []
+    if not rows:
+        parts.extend([
+            voice.headings["playoff_picture"],
+            voice.po_no_games.draw(week=week),
+            "",
+        ])
+        return parts
+
+    leader = rows[0]
+    games_left = max((row["games_left"] for row in rows), default=0)
+    bubble = analysis["bubble"]
+    top_odds = _odds_text(leader["playoff_prob"])
+
+    # --- Playoff picture / status table ---
+    parts.append(voice.headings["playoff_picture"])
+    parts.append("")
+    for row in rows:
+        label = voice.po_status_labels.get(row["status"], row["status"])
+        parts.append(
+            f"  {row['rank']}. {row['name']}  {_fmt_record(row)}  "
+            f"PF {row['pf']:.2f}  —  {_odds_text(row['playoff_prob'])}% · {label}"
+        )
+    parts.append("")
+
+    notable: list[dict[str, Any]] = [leader]
+    for status in ("bubble", "in_control", "fringe", "eliminated", "clinched"):
+        candidate = next((r for r in rows if r["status"] == status), None)
+        if candidate and candidate not in notable:
+            notable.append(candidate)
+        if len(notable) >= 3:
+            break
+    for row in notable[:3]:
+        parts.append("  " + voice.po_status[row["status"]].draw(**_team_status_ctx(row)))
+
+    # --- Tension and must-watch games ---
+    parts.append("")
+    parts.append(voice.headings["playoff_tension"])
+    parts.append("")
+    if analysis["schedule_estimated"]:
+        weeks = ", ".join(str(w) for w in analysis["estimated_weeks"])
+        parts.append("  " + voice.po_schedule_note.draw(weeks=weeks))
+    tension_ctx = {
+        "count": len(bubble),
+        "week": week,
+        "top": leader["name"],
+        "top_odds": top_odds,
+        "top_seed": leader["rank"],
+        "games_left": games_left,
+    }
+    if analysis["season_complete"]:
+        parts.append("  " + voice.po_no_games.draw(week=week))
+    else:
+        parts.append("  " + voice.po_tension.draw(**tension_ctx))
+        for row in bubble[:5]:
+            label = voice.po_status_labels.get(row["status"], row["status"])
+            parts.append(
+                f"  • {row['name']}: {_odds_text(row['playoff_prob'])}% "
+                f"(#{row['rank']}, {label})"
+            )
+        for game in analysis["key_games"]:
+            parts.append(
+                "  "
+                + voice.po_must_win.draw(
+                    week=game["week"],
+                    team=game["team"],
+                    opponent=game["opponent"],
+                    team_odds=game["team_odds"],
+                    opp_odds=game["opp_odds"],
+                )
+            )
+
+    # --- Pivotal decisions of the recap week ---
+    parts.append("")
+    parts.append(voice.headings["playoff_decisions"])
+    parts.append("")
+    close_games = analysis["close_games"]
+    flips = analysis["flips"]
+    if not close_games and not flips:
+        parts.append("  " + voice.po_no_decisions.draw(week=week))
+    else:
+        parts.append(
+            "  "
+            + voice.po_decisions.draw(
+                week=week,
+                close_count=len(close_games),
+                flip_count=len(flips),
+            )
+        )
+        for game in close_games[:4]:
+            parts.append(
+                "  • "
+                + voice.po_close_game.draw(
+                    week=week,
+                    winner=game["winner"],
+                    loser=game["loser"],
+                    wp=game["wp"],
+                    lp=game["lp"],
+                    margin=game["margin"],
+                )
+            )
+        for flip in flips:
+            kind = flip["kind"]
+            if kind == "bench":
+                line = voice.po_flip_bench.draw(
+                    week=flip["week"],
+                    team=flip["team"],
+                    opponent=flip["opponent"],
+                    bench=flip["bench_name"],
+                    bpts=flip["bench_pts"],
+                    starter=flip["starter_name"],
+                    spts=flip["starter_pts"],
+                    delta=flip["delta"],
+                    margin=flip["margin"],
+                    slot=flip.get("starter_slot") or "FLEX",
+                )
+            elif kind == "drop":
+                line = voice.po_flip_drop.draw(
+                    week=flip["week"],
+                    team=flip["team"],
+                    opponent=flip["opponent"],
+                    player=flip["player"],
+                    points=flip["points"],
+                    margin=flip["margin"],
+                )
+            else:
+                line = voice.po_flip_trade.draw(
+                    week=flip["week"],
+                    team=flip["team"],
+                    opponent=flip["opponent"],
+                    delta=flip["delta"],
+                    gave=flip["gave"],
+                    got=flip["got"],
+                    margin=flip["margin"],
+                )
+            parts.append("  ↯ " + line)
+        if not flips:
+            parts.append(
+                "  " + voice.po_no_flip.draw(week=week, close_count=len(close_games))
+            )
+
+    # --- Outlook ---
+    parts.append("")
+    parts.append(voice.headings["playoff_outlook"])
+    parts.append("")
+    bubble_row = bubble[0] if bubble else (rows[1] if len(rows) > 1 else leader)
+    next_game = analysis["key_games"][0] if analysis["key_games"] else None
+    parts.append(
+        "  "
+        + voice.po_outlook.draw(
+            week=week,
+            top=leader["name"],
+            top_seed=leader["rank"],
+            top_odds=top_odds,
+            bubble_team=bubble_row["name"],
+            bubble_odds=_odds_text(bubble_row["playoff_prob"]),
+            next_week=next_game["week"] if next_game else "—",
+            next_opponent=next_game["opponent"] if next_game else "TBD",
+            games_left=games_left,
+            count=len(bubble),
+        )
+    )
+    parts.append("")
+    return parts
+
+
 def league_recap(
     block: dict[str, Any],
     players: dict[str, dict[str, str]],
@@ -326,10 +543,14 @@ def league_recap(
     week: int,
     style: str = DEFAULT_STYLE,
     theme: str = DEFAULT_THEME,
+    recap_type: str = "weekly",
+    playoff_schedule: list[Any] | None = None,
     seed: Any | None = None,
 ) -> str:
     rng = random.Random(seed) if seed is not None else random.Random()
     voice = Voice(style, theme, rng)
+    recap_type = normalize_recap_type(recap_type)
+    is_playoff = recap_type == "playoff"
 
     league = block.get("league") or {}
     title = league.get("name") or "League"
@@ -337,14 +558,24 @@ def league_recap(
     pairs = pair_matchups(block.get("matchups") or [])
     table = standings(block)
 
-    title_line = f"{voice.banner()}  {title}  —  WEEK {week} RECAP"
+    if is_playoff:
+        title_line = f"{voice.banner()}  {title}  —  WEEK {week} PLAYOFF RECAP"
+    else:
+        title_line = f"{voice.banner()}  {title}  —  WEEK {week} RECAP"
     if voice.has_theme:
         title_line += f"  ·  {voice.theme_meta['name']}"
+
+    if is_playoff:
+        opener = voice.po_openers.draw(week=week)
+        if voice.has_theme:
+            opener += "\n" + voice.openers.draw(week=week)
+    else:
+        opener = voice.openers.draw(week=week)
 
     parts = [
         "=" * 36,
         title_line,
-        voice.openers.draw(week=week),
+        opener,
         "=" * 36,
         "",
         voice.headings["matchups"],
@@ -384,7 +615,22 @@ def league_recap(
     for row in table:
         parts.append(f"  {row['rank']}. {row['name']}  {_fmt_record(row)}  PF {row['pf']:.2f}")
     parts.append("")
-    parts.append(voice.closers.draw())
+    if is_playoff:
+        parts.extend(
+            _playoff_sections(
+                voice,
+                block,
+                players,
+                week=week,
+                playoff_schedule=playoff_schedule,
+            )
+        )
+        closer = voice.po_closers.draw(week=week)
+        if voice.has_theme:
+            closer += "\n" + voice.closers.draw()
+        parts.append(closer)
+    else:
+        parts.append(voice.closers.draw())
     return "\n".join(parts)
 
 

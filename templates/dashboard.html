@@ -174,12 +174,21 @@
   <form method="post" action="{{ url_for('recap_generate', league_code=league.league_code) }}"
         id="recap-generator-form"
         data-recap-styles='{{ recap_styles|tojson }}'
-        data-recap-themes='{{ recap_themes|tojson }}'>
+        data-recap-themes='{{ recap_themes|tojson }}'
+        data-recap-types='{{ recap_types|tojson }}'>
     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
     <div class="recap-form-grid">
       <div class="form-group">
         <label for="recap-week">Week</label>
         <input id="recap-week" type="number" name="week" min="1" max="22" required placeholder="e.g. 7">
+      </div>
+      <div class="form-group">
+        <label for="recap-type">Recap type</label>
+        <select id="recap-type" name="recap_type">
+          {% for rid, meta in recap_types.items() %}
+            <option value="{{ rid }}" {% if rid == 'weekly' %}selected{% endif %}>{{ meta.emoji }} {{ meta.name }}</option>
+          {% endfor %}
+        </select>
       </div>
       <div class="form-group">
         <label for="recap-style">Style</label>
@@ -216,10 +225,12 @@
   </div>
   <div class="recap-stack">
     {% for r in recaps[:10] %}
+      {% set rt = recap_types.get(r.recap_type or 'weekly') %}
       <a class="recap-row" href="{{ url_for('league_recap', league_code=league.league_code, recap_id=r.id) }}">
         <span class="recap-row-main">
           <span class="week-badge">Week {{ r.week }}</span>
-          <span class="recap-title">View recap</span>
+          {% if rt %}<span class="badge recap-type-badge">{{ rt.emoji }} {{ rt.name }}</span>{% endif %}
+          <span class="recap-title">{% if (r.recap_type or 'weekly') == 'playoff' %}{{ rt.name if rt else 'Playoff recap' }}{% else %}View recap{% endif %}</span>
         </span>
         <span class="recap-row-side">
           <span class="recap-date">{{ r.created_at }}</span>

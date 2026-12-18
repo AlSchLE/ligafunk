@@ -195,6 +195,7 @@ def _slim_league(league: dict[str, Any]) -> dict[str, Any]:
         "total_rosters": league.get("total_rosters"),
         "last_scored_leg": settings.get("last_scored_leg"),
         "playoff_week_start": settings.get("playoff_week_start"),
+        "playoff_teams": settings.get("playoff_teams"),
         "leg": settings.get("leg"),
         "num_teams": settings.get("num_teams"),
         "league_average_match": settings.get("league_average_match"),

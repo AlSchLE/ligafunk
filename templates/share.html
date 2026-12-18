@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Share Recap — {{ league.name }}{% endblock %}
+{% set is_playoff_recap = (recap.recap_type or 'weekly') == 'playoff' %}
+{% block title %}Share {{ 'Playoff ' if is_playoff_recap else '' }}Recap — {{ league.name }}{% endblock %}
 
 {% block content %}
 <header class="article-head">
   <a class="back-link" href="{{ url_for('league_recap', league_code=league.league_code, recap_id=recap.id) }}">← Back to recap</a>
-  <span class="eyebrow">{{ league.name }} · Week {{ recap.week }}</span>
-  <h1>Share recap</h1>
+  <span class="eyebrow">{{ league.name }} · Week {{ recap.week }}{% if is_playoff_recap %} · Playoff{% endif %}</span>
+  <h1>Share {{ 'playoff ' if is_playoff_recap else '' }}recap</h1>
   <p class="article-subtitle">Pick a channel and send the story.</p>
 </header>
 
@@ -41,7 +42,7 @@
       </button>
     {% endfor %}
 
-    <a href="mailto:?subject={{ (league.name ~ ' — Week ' ~ recap.week ~ ' Recap')|urlencode }}&body={{ recap_text|urlencode }}" class="btn-share email">
+    <a href="mailto:?subject={{ (league.name ~ ' — Week ' ~ recap.week ~ (' Playoff Recap' if is_playoff_recap else ' Recap'))|urlencode }}&body={{ recap_text|urlencode }}" class="btn-share email">
       <span class="share-icon" aria-hidden="true">📧</span>
       <span>E-Mail</span>
     </a>

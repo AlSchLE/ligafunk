@@ -6,11 +6,11 @@ Fantasy-Sport-Plattform für Sleeper-Ligen mit Recaps, Team-Verwaltung und Multi
 
 - **Liga-Verwaltung**: Ligen mit unguessbarer URL erstellen und verwalten
 - **Team-Authentifizierung**: Liga-Code + Team-Passwort
-- **Recaps**: Wöchentliche Recaps pro Liga, öffentlich einsehbar
+- **Recaps**: Wöchentliche und Playoff-Recaps pro Liga, öffentlich einsehbar
 - **Distribution**: WhatsApp, Signal, Slack, Discord, Telegram, E-Mail, RSS
 - **Fantasy-Sport Theme**: Modernes, responsives Design
 - **Dark/Light Mode**: Umschaltbares Farbschema mit gespeicherter Auswahl; Dark bleibt Standard
-- **Recap-Styles**: NFL-Reporter (EN) oder Football Bromance (DE), kombinierbar mit Saison-Themes
+- **Recap-Styles**: NFL-Reporter (EN) oder Football Bromance (DE), kombinierbar mit Saison-Themes und Recap-Typ (Weekly/Playoff)
 - **Trade Advisor**: Angebote bewerten, Counter-Vorschläge bauen und Trades für Roster-Lücken finden
 - **Standings & Power Rankings**: Tabelle, All-Play-Rekord, Luck und Power-Score
 - **Matchup Center**: Woche für Woche Projektionen, Win-Chance und direkter Vergleich
@@ -43,6 +43,25 @@ eines Recaps wird keine Formulierung doppelt verwendet, auch nicht beim
 Umschlagen eines Decks.
 Stil und Theme werden pro Recap gespeichert und auf der Recap-, Liga- und
 History-Seite als Badge angezeigt.
+
+## Recap-Typen & Styles
+
+Jede Generierung oder manuell gespeicherte Recap wählt einen **Recap-Typ**:
+
+| Typ | Inhalt |
+|---|---|
+| `weekly` (Standard) | Das übliche Wochen-Recap: Matchups, Waiver/Trades, Tabelle |
+| `playoff` | Zusätzlich Playoff-Chancen, Seeds/Status, Restprogramm-Spannung, Must-Watch-Spiele und entscheidende Entscheidungen (Bench-Blunder, Drops, Trades, enge Spiele) |
+
+Der Playoff-Recap ist eine eigene gespeicherte Recap-Art (`recaps.recap_type`)
+und wird auf Recap-, Liga-, History-, Dashboard- und RSS-Ansichten als Badge
+bzw. Titel ausgewiesen. Er lässt sich mit beiden Stimmen und allen Themes
+kombinieren. Die Simulation nutzt die echte Tabelle, das Restprogramm und die
+Playoff-Felder. Fehlt das Restprogramm, werden die offenen Wochen (nach dem
+Recap bis vor dem Playoff-Start) deterministisch gepaart und in der Ausgabe
+als projiziert markiert. Enge Spiele (≤ 8 Punkte) und Entscheidungen, die ein
+Ergebnis hätten kippen können, erscheinen nur, wenn sie in den echten
+Wochendaten tatsächlich vorkamen.
 
 ## Trade Advisor
 
@@ -120,6 +139,13 @@ Der Simulator spielt die restliche Saison deterministisch 2.000-mal durch und
 zeigt Playoff-Wahrscheinlichkeit, Seed-Verteilung, Bye-Chance und den
 wahrscheinlichsten Gegner. Die Simulation ist reproduzierbar und nutzt die
 aktuelle Tabelle, Restprogramm und projizierte Punktestärke.
+
+Der **Playoff-Recap** nutzt dieselbe Simulation (Restwochen nach dem Recap-Wochenende
+bis vor dem Playoff-Start, bei fehlendem Sleeper-Spielplan deterministisch
+gepaarte Projektionswochen) und ergänzt das übliche Wochen-Recap um Status
+jedes Teams (sicher qualifiziert, alles in eigener Hand, auf der Kippe,
+braucht Hilfe, raus), Spannung/Must-Watch-Spiele sowie die entscheidenden
+Momente der Woche.
 
 ## Quick Start
 
